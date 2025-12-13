@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Menu lat (1916–2050) — boczne</title>
+  <style>
+    :root{--sidebar-width:240px;--accent:#0366d6;--bg:#f6f8fa}
+    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0}
+    .layout{display:flex}
+    aside.year-sidebar{width:var(--sidebar-width);min-height:100vh;background:var(--bg);border-right:1px solid #e1e4e8;padding:1rem;box-sizing:border-box}
+    .year-sidebar h2{font-size:1rem;margin:0 0 .5rem 0}
+    .decade{margin-bottom:0.75rem}
+    .decade h3{font-size:.875rem;margin:0 0 .25rem 0;color:#333}
+    .decade ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+    .decade li{margin:0}
+    .decade a{display:inline-block;padding:4px 8px;border-radius:6px;text-decoration:none;color:#0366d6;background:transparent}
+    .decade a:hover{background:#eaf3ff}
+    .decade a.active{background:var(--accent);color:#fff}
+    main{flex:1;padding:1rem}
+    @media (max-width:700px){aside.year-sidebar{position:relative;width:100%;border-right:none;border-bottom:1px solid #e1e4e8}
+    .layout{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="year-sidebar" aria-label="Menu lat">
+      <h2>Wybierz rok</h2>
+      <div id="decades-container" role="navigation" aria-label="Lata pogrupowane w dekady"></div>
+    </aside>
+
+    <main id="main-content">
+      <h1>Przykładowa zawartość strony</h1>
+      <p>Wklej ten plik lub wstaw zawartość elementu <code>&lt;aside class="year-sidebar"&gt;</code> do swojej strony. Kliknięcie w rok zmieni parametr <code>?year=</code> w adresie (linki są ustawione jako <code>?year=YYYY</code>).</p>
+      <div id="selected-year-info" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script>
+    (function(){
+      const start = 1916;
+      const end = 2050;
+      const container = document.getElementById('decades-container');
+      const decStart = Math.floor(end/10)*10; // e.g., 2050 -> 2050
+      const decEnd = Math.floor(start/10)*10; // e.g., 1916 -> 1910
+
+      // Helper: get URL param year
+      function getParamYear(){
+        const params = new URLSearchParams(window.location.search);
+        const y = parseInt(params.get('year'));
+        if (!isNaN(y) && y >= start && y <= end) return y;
+        return null;
+      }
+
+      // Build decades descending
+      for (let decade = decStart; decade >= decEnd; decade -= 10) {
+        const decadeEl = document.createElement('section');
+        decadeEl.className = 'decade';
+        const h3 = document.createElement('h3');
+        h3.textContent = `${decade}s`;
+        decadeEl.appendChild(h3);
+
+        const ul = document.createElement('ul');
+
+        // Years in this decade
+        const yearTop = Math.min(end, decade + 9);
+        const yearBottom = Math.max(start, decade);
+        for (let y = yearTop; y >= yearBottom; y--) {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = `?year=${y}`;
+          a.textContent = y;
+          a.setAttribute('aria-label', `Rok ${y}`);
+          li.appendChild(a);
+          ul.appendChild(li);
+        }
+
+        decadeEl.appendChild(ul);
+        container.appendChild(decadeEl);
+      }
+
+      // Highlight selected year if present
+      function highlightSelected(){
+        const sel = getParamYear();
+        const links = container.querySelectorAll('a');
+        links.forEach(a => a.classList.remove('active'));
+        if (sel) {
+          const active = container.querySelector(`a[href="?year=${sel}"]`);
+          if (active) active.classList.add('active');
+          const info = document.getElementById('selected-year-info');
+          if (info) info.textContent = `Wybrany rok: ${sel}`;
+        }
+      }
+
+      // On load
+      highlightSelected();
+
+      // If the user clicks a link, prevent full reload (optional) and update state
+      container.addEventListener('click', function(e){
+        const a = e.target.closest('a');
+        if (!a) return;
+        // allow ctrl/cmd clicks or external nav
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        const url = new URL(a.href, window.location.href);
+        history.pushState({}, '', url);
+        highlightSelected();
+      });
+
+      // Handle back/forward
+      window.addEventListener('popstate', highlightSelected);
+    })();
+  </script>
+</body>
+</html>
